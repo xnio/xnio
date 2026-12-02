@@ -354,7 +354,7 @@ public class HttpUpgrade {
                     }, new ChannelExceptionHandler<StreamSinkChannel>() {
                         @Override
                         public void handleException(StreamSinkChannel channel, IOException exception) {
-                            safeClose(channel);
+                            safeClose(connection);
                             future.setException(exception);
                         }
                     }));
@@ -387,7 +387,7 @@ public class HttpUpgrade {
                             return;
                         }
                     } catch (IOException e) {
-                        safeClose(channel);
+                        safeClose(connection);
                         future.setException(e);
                         return;
                     }
@@ -421,7 +421,7 @@ public class HttpUpgrade {
                             buffer.compact();
                         }
                     } catch (IOException e) {
-                        safeClose(channel);
+                        safeClose(connection);
                         future.setException(e);
                         return;
                     }
@@ -481,12 +481,14 @@ public class HttpUpgrade {
             final String contentLength = simpleHeaders.get("content-length");
             if (contentLength != null) {
                 if (!"0".equals(contentLength)) {
+                    safeClose(connection);
                     future.setException(new IOException("Upgrade responses must have a content length of zero."));
                     return;
                 }
             }
             final String transferCoding = simpleHeaders.get("transfer-encoding");
             if (transferCoding != null) {
+                safeClose(connection);
                 future.setException(new IOException("Upgrade responses cannot have a transfer coding"));
                 return;
             }
