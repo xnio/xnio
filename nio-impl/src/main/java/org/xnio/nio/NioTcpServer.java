@@ -66,6 +66,7 @@ final class NioTcpServer extends AbstractNioChannel<NioTcpServer> implements Acc
     private final ManagementRegistration mbeanHandle;
 
     private static final Set<Option<?>> options = Option.setBuilder()
+            .add(Options.CLOSE_ABORT)
             .add(Options.REUSE_ADDRESSES)
             .add(Options.RECEIVE_BUFFER)
             .add(Options.SEND_BUFFER)
@@ -78,6 +79,8 @@ final class NioTcpServer extends AbstractNioChannel<NioTcpServer> implements Acc
             .add(Options.WRITE_TIMEOUT)
             .create();
 
+    @SuppressWarnings("unused")
+    private volatile int closeAbort;
     @SuppressWarnings("unused")
     private volatile int keepAlive;
     @SuppressWarnings("unused")
@@ -104,6 +107,7 @@ final class NioTcpServer extends AbstractNioChannel<NioTcpServer> implements Acc
     @SuppressWarnings("unused")
     private static final long CONN_HIGH_ONE     = 1L << CONN_HIGH_BIT;
 
+    private static final AtomicIntegerFieldUpdater<NioTcpServer> closeAbortUpdater = AtomicIntegerFieldUpdater.newUpdater(NioTcpServer.class, "closeAbort");
     private static final AtomicIntegerFieldUpdater<NioTcpServer> keepAliveUpdater = AtomicIntegerFieldUpdater.newUpdater(NioTcpServer.class, "keepAlive");
     private static final AtomicIntegerFieldUpdater<NioTcpServer> oobInlineUpdater = AtomicIntegerFieldUpdater.newUpdater(NioTcpServer.class, "oobInline");
     private static final AtomicIntegerFieldUpdater<NioTcpServer> tcpNoDelayUpdater = AtomicIntegerFieldUpdater.newUpdater(NioTcpServer.class, "tcpNoDelay");
@@ -144,6 +148,9 @@ final class NioTcpServer extends AbstractNioChannel<NioTcpServer> implements Acc
             }
         }
         socket = channel.socket();
+        if (optionMap.contains(Options.CLOSE_ABORT)) {
+            closeAbortUpdater.lazySet(this, optionMap.get(Options.CLOSE_ABORT, false) ? 1 : 0);
+        }
         if (optionMap.contains(Options.SEND_BUFFER)) {
             final int sendBufferSize = optionMap.get(Options.SEND_BUFFER, DEFAULT_BUFFER_SIZE);
             if (sendBufferSize < 1) {
@@ -269,7 +276,9 @@ final class NioTcpServer extends AbstractNioChannel<NioTcpServer> implements Acc
     }
 
     public <T> T getOption(final Option<T> option) throws UnsupportedOptionException, IOException {
-        if (option == Options.REUSE_ADDRESSES) {
+        if (option == Options.CLOSE_ABORT) {
+            return option.cast(Boolean.valueOf(closeAbort != 0));
+        } else if (option == Options.REUSE_ADDRESSES) {
             return option.cast(Boolean.valueOf(socket.getReuseAddress()));
         } else if (option == Options.RECEIVE_BUFFER) {
             return option.cast(Integer.valueOf(socket.getReceiveBufferSize()));
@@ -297,7 +306,9 @@ final class NioTcpServer extends AbstractNioChannel<NioTcpServer> implements Acc
 
     public <T> T setOption(final Option<T> option, final T value) throws IllegalArgumentException, IOException {
         final Object old;
-        if (option == Options.REUSE_ADDRESSES) {
+        if (option == Options.CLOSE_ABORT) {
+            old = Boolean.valueOf(closeAbortUpdater.getAndSet(this, Options.CLOSE_ABORT.cast(value, Boolean.FALSE).booleanValue() ? 1 : 0) != 0);
+        } else if (option == Options.REUSE_ADDRESSES) {
             old = Boolean.valueOf(socket.getReuseAddress());
             socket.setReuseAddress(Options.REUSE_ADDRESSES.cast(value, Boolean.FALSE).booleanValue());
         } else if (option == Options.RECEIVE_BUFFER) {
@@ -412,6 +423,7 @@ final class NioTcpServer extends AbstractNioChannel<NioTcpServer> implements Acc
                 int hash = ThreadLocalRandom.current().nextInt();
                 accepted.configureBlocking(false);
                 final Socket socket = accepted.socket();
+                socket.setSoLinger(closeAbort != 0, 0);
                 socket.setKeepAlive(keepAlive != 0);
                 socket.setOOBInline(oobInline != 0);
                 socket.setTcpNoDelay(tcpNoDelay != 0);

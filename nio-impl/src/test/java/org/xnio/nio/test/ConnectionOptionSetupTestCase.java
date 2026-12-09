@@ -54,6 +54,7 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
 
         assertNotNull(server);
 
+        assertFalse(server.getOption(Options.CLOSE_ABORT));
         assertTrue(server.getOption(Options.REUSE_ADDRESSES));
         assertTrue((int) server.getOption(Options.RECEIVE_BUFFER) > 0);
         assertEquals(null, server.getOption(Options.SEND_BUFFER));
@@ -72,6 +73,7 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
     public void optionSetupOnServerCreation() throws IOException {
         final OptionMap.Builder optionMapBuilder = OptionMap.builder();
         optionMapBuilder.set(Options.WORKER_ESTABLISH_WRITING, true);
+        optionMapBuilder.set(Options.CLOSE_ABORT, true);
         optionMapBuilder.set(Options.REUSE_ADDRESSES, true);
         optionMapBuilder.set(Options.RECEIVE_BUFFER, 50000);
         optionMapBuilder.set(Options.SEND_BUFFER, 49999);
@@ -85,6 +87,7 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
 
         createServer(optionMapBuilder.getMap());
 
+        assertTrue(server.getOption(Options.CLOSE_ABORT));
         assertTrue(server.getOption(Options.REUSE_ADDRESSES));
         // different OSes might change the value actually set in different ways, making these options essentially untestable
 //        assertEquals(50000, (int) server.getOption(Options.RECEIVE_BUFFER));
@@ -221,13 +224,14 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
     public void resetAllOptions() throws IOException {
         final Option<?>[] unsupportedOptions = OptionHelper.getNotSupportedOptions(Options.WORKER_ACCEPT_THREADS, 
                 Options.WORKER_ESTABLISH_WRITING, Options.REUSE_ADDRESSES, Options.RECEIVE_BUFFER,  Options.SEND_BUFFER,
-                Options.KEEP_ALIVE, Options.TCP_OOB_INLINE, Options.TCP_NODELAY, Options.READ_TIMEOUT,
+                Options.CLOSE_ABORT, Options.KEEP_ALIVE, Options.TCP_OOB_INLINE, Options.TCP_NODELAY, Options.READ_TIMEOUT,
                 Options.WRITE_TIMEOUT, Options.CONNECTION_HIGH_WATER, Options.CONNECTION_LOW_WATER);
 
         // supported options
         final OptionMap.Builder optionMapBuilder = OptionMap.builder();
         optionMapBuilder.set(Options.WORKER_ACCEPT_THREADS, getWorkerReadThreads() == 1? 1: getWorkerReadThreads() - 1);
         optionMapBuilder.set(Options.WORKER_ESTABLISH_WRITING, false);
+        optionMapBuilder.set(Options.CLOSE_ABORT, true);
         optionMapBuilder.set(Options.REUSE_ADDRESSES, true);
         optionMapBuilder.set(Options.RECEIVE_BUFFER, 30000);
         optionMapBuilder.set(Options.SEND_BUFFER, 29000);
@@ -243,7 +247,6 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
         optionMapBuilder.set(Options.ALLOW_BLOCKING, true);
         optionMapBuilder.set(Options.BACKLOG, 10000);
         optionMapBuilder.set(Options.BROADCAST, false);
-        optionMapBuilder.set(Options.CLOSE_ABORT, true);
         optionMapBuilder.set(Options.CORK, false);
         optionMapBuilder.set(Options.FILE_ACCESS, FileAccess.READ_ONLY);
         optionMapBuilder.set(Options.IP_TRAFFIC_CLASS, 20000);
@@ -303,6 +306,7 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
 
         createServer(optionMapBuilder.getMap());
 
+        assertTrue(server.getOption(Options.CLOSE_ABORT));
         assertTrue(server.getOption(Options.REUSE_ADDRESSES));
         // different OSes might change the value actually set in different ways, making these options essentially untestable
 //        assertEquals(30000, (int) server.getOption(Options.RECEIVE_BUFFER));
@@ -320,6 +324,7 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
             assertFalse(server.supportsOption(option));
         }
 
+        assertTrue(server.supportsOption(Options.CLOSE_ABORT));
         assertTrue(server.supportsOption(Options.REUSE_ADDRESSES));
         assertTrue(server.supportsOption(Options.RECEIVE_BUFFER));
         assertTrue(server.supportsOption(Options.SEND_BUFFER));
@@ -331,6 +336,7 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
         assertTrue(server.supportsOption(Options.CONNECTION_LOW_WATER));
         assertTrue(server.supportsOption(Options.CONNECTION_HIGH_WATER));
 
+        assertTrue(server.setOption(Options.CLOSE_ABORT, false));
         assertTrue(server.setOption(Options.REUSE_ADDRESSES, false));
         // different OSes might change the value actually set in different ways, making these options essentially untestable
 //        assertEquals(30000, (int) server.setOption(Options.RECEIVE_BUFFER, 24000));
@@ -347,7 +353,6 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
         assertNull(server.setOption(Options.ALLOW_BLOCKING, true));
         assertNull(server.setOption(Options.BACKLOG, 10000));
         assertNull(server.setOption(Options.BROADCAST, false));
-        assertNull(server.setOption(Options.CLOSE_ABORT, true));
         assertNull(server.setOption(Options.CORK, false));
         assertNull(server.setOption(Options.FILE_ACCESS, FileAccess.READ_ONLY));
         assertNull(server.setOption(Options.IP_TRAFFIC_CLASS, 20000));
@@ -405,6 +410,7 @@ public class ConnectionOptionSetupTestCase extends TcpServerTest {
         assertNull(server.setOption(Options.WORKER_TASK_MAX_THREADS, 20));
         assertNull(server.setOption(Options.WORKER_WRITE_THREADS, 21));
 
+        assertFalse(server.getOption(Options.CLOSE_ABORT));
         assertFalse(server.getOption(Options.REUSE_ADDRESSES));
         // different OSes might change the value actually set in different ways, making these options essentially untestable
 //        assertEquals(24000, (int) server.getOption(Options.RECEIVE_BUFFER));
